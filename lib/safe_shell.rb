@@ -85,9 +85,10 @@ module SafeShell
   #
   # If the call is interrupted, by a timeout or a signal, the command is
   # terminated and reaped before the exception propagates. Only the
-  # command's own process is signalled, not processes it started. The
-  # README lists the cases in which the command is left running or
-  # unreaped.
+  # command's own process is signalled, not processes it started, unless
+  # something else in the process reaped the command and its pid has been
+  # given to another child. The README lists the cases in which the command
+  # is left running or unreaped.
   #
   # @param command [#to_s] the program to run, found on the `PATH` the
   #   command will see if it has no directory component
@@ -162,7 +163,14 @@ module SafeShell
         Thread.handle_interrupt(Object => :immediate) do
           write_end.close
           output = read_end.read
-          Process.waitpid(pid)
+          begin
+            Process.waitpid(pid)
+          rescue Errno::ECHILD
+            # Something else reaped the command, and its pid may already belong
+            # to another child, which the ensure must not signal.
+            pid = nil
+            raise
+          end
           pid = nil
           output
         end

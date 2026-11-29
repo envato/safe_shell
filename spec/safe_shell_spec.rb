@@ -126,6 +126,19 @@ RSpec.describe SafeShell do
     end
   end
 
+  it "does not signal the command's pid after something else reaps the command" do
+    # The blocking wait finds the command already reaped, and its pid now
+    # belongs to a child that is still running.
+    allow(Process).to receive(:waitpid).and_wrap_original do |original, pid, *flags|
+      next nil unless flags.empty?
+
+      original.call(pid)
+      raise Errno::ECHILD
+    end
+    expect(Process).not_to receive(:kill)
+    expect { SafeShell.execute("true") }.to raise_error(Errno::ECHILD)
+  end
+
   it "gives the command an empty stdin rather than blocking" do
     output = Timeout.timeout(5) { SafeShell.execute("cat") }
     expect(output).to eql("")

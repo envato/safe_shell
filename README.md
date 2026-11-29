@@ -23,7 +23,7 @@ If the call is interrupted, by a timeout or a signal, SafeShell sends the comman
 
 - A command that has changed user cannot be signalled and is left running; `$?` is nil or unchanged from the previous command.
 - A command that has not died a second after KILL is left unreaped; `$?` is nil or unchanged from the previous command.
-- A command that something else in the process has already reaped is not signalled; `$?` is nil or unchanged from the previous command.
+- A command that something else in the process has already reaped is not signalled; `$?` is nil or unchanged from the previous command. If its pid has since been given to another child of the process, though, that child is signalled and reaped in its place, and `$?` describes it: nothing can tell the two apart by pid.
 - On CRuby, an exception raised from a signal handler installed with `trap` while the command is being waited on cuts the wait short and the command is killed at once; landing elsewhere in the cleanup, it is delivered after the ordinary TERM and KILL. JRuby delivers it after the cleanup.
 - Deferred interrupts are delivered while the command is being waited on, even inside a caller's `Thread.handle_interrupt(... => :never)`.
 
