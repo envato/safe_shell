@@ -626,7 +626,7 @@ RSpec.describe SafeShell do
     it "raises an exception if the command fails" do
       expect {
         SafeShell.execute!("test", "a", "=", "b")
-      }.to raise_error(SafeShell::CommandFailedException, /\["test", "a", "=", "b"\] failed with status/)
+      }.to raise_error(SafeShell::CommandFailedException, 'Shell command ["test", "a", "=", "b"] failed with status 1')
     end
 
     it "puts the command, arguments, status and output on the exception" do
@@ -647,6 +647,7 @@ RSpec.describe SafeShell do
         expect(error.status.signaled?).to eql(true)
         expect(error.status.termsig).to eql(Signal.list["TERM"])
         expect(error.status.exitstatus).to be_nil
+        expect(error.message).to eql('Shell command ["sh", "-c", "kill -TERM $$"] failed with SIGTERM')
       }
     end
 
@@ -672,5 +673,16 @@ RSpec.describe SafeShell::CommandFailedException do
     expect(error.args).to eql([])
     expect(error.status).to be_nil
     expect(error.output).to be_nil
+  end
+
+  it "composes a message from a command given without a status" do
+    error = SafeShell::CommandFailedException.new(command: "false")
+    expect(error.message).to eql('Shell command ["false"] failed')
+  end
+
+  it "names a signal Ruby has no name for by its number" do
+    status = instance_double(Process::Status, exitstatus: nil, termsig: 64)
+    error = SafeShell::CommandFailedException.new(command: "x", status: status)
+    expect(error.message).to eql('Shell command ["x"] failed with signal 64')
   end
 end
