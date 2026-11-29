@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "safe_shell/version"
+
 # Runs a command without a shell and returns its output.
 #
 # The command and its arguments are passed to the program directly, so shell

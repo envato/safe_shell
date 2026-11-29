@@ -663,6 +663,17 @@ RSpec.describe SafeShell do
   end
 end
 
+RSpec.describe "require \"safe_shell\"" do
+  it "defines SafeShell::VERSION" do
+    # In a Ruby with RubyGems disabled: with it, Bundler loads the gemspec,
+    # which defines the constant whether or not the library does.
+    lib = File.expand_path("../lib", __dir__)
+    script = 'require "safe_shell"; print SafeShell::VERSION'
+    output = SafeShell.execute(RbConfig.ruby, "--disable-gems", "-I", lib, "-e", script, env: { "RUBYOPT" => nil })
+    expect(output).to eql(SafeShell::VERSION)
+  end
+end
+
 RSpec.describe SafeShell::CommandFailedException do
   it "can be constructed and raised with a message alone, or with nothing" do
     expect { raise SafeShell::CommandFailedException }.to raise_error(SafeShell::CommandFailedException, "SafeShell::CommandFailedException")
