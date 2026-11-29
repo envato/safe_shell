@@ -6,7 +6,8 @@ require_relative "safe_shell/version"
 #
 # The command and its arguments are passed to the program directly, so shell
 # metacharacters in them have no effect. Every method that runs the command
-# sets `$?` to its `Process::Status`, as the backtick operator does.
+# sets `$?` to its `Process::Status`, as the backtick operator does, unless
+# it raises `Errno::ECHILD`.
 #
 # @example
 #   SafeShell.execute("ls", "-l", path)
@@ -107,6 +108,12 @@ module SafeShell
   # @raise [SystemCallError] if the program cannot be started
   #   (`Errno::ENOENT` if it is not found, `Errno::EACCES` if it is not
   #   executable) or a redirect file cannot be opened
+  # @raise [Errno::ECHILD] if something else in the process reaps the
+  #   command first, such as a `CHLD` trap handler that waits on children,
+  #   or the kernel when `CHLD` is ignored. The command ran, but the output
+  #   it would have returned and its status are lost: `$?` is not set, so it
+  #   is nil, unchanged from the previous command, or whatever the other
+  #   waiter reaped. A stream redirected to a file is still written.
   def self.execute(command, *args, stdout: nil, stderr: nil, env: nil)
     # A Hash here is options passed the old way. Raise rather than hand the
     # program its inspect text.
