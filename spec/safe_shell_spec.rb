@@ -107,6 +107,25 @@ RSpec.describe SafeShell do
     ENV.delete("SAFE_SHELL_SPEC_UNSET")
   end
 
+  it "raises Errno::ECHILD after the command runs if something else reaps it first" do
+    skip "only CRuby has the kernel reap children when CHLD is ignored" unless RUBY_ENGINE == "ruby"
+    SafeShell.execute("true")
+    status = $?
+    old = trap("CHLD", "IGNORE")
+    begin
+      [:execute, :execute?, :execute!].each do |method|
+        FileUtils.rm_f(output_file)
+        expect {
+          Timeout.timeout(5) { SafeShell.public_send(method, "sh", "-c", ': > "$1"', "sh", output_file) }
+        }.to raise_error(Errno::ECHILD), "for #{method}"
+        expect(File.exist?(output_file)).to eql(true), "for #{method}"
+        expect($?).to satisfy("be unchanged") { |after| after.equal?(status) }
+      end
+    ensure
+      trap("CHLD", old)
+    end
+  end
+
   it "gives the command an empty stdin rather than blocking" do
     output = Timeout.timeout(5) { SafeShell.execute("cat") }
     expect(output).to eql("")

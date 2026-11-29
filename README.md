@@ -17,7 +17,7 @@ require "safe_shell"
 SafeShell.execute("echo", "Hello, world!")
 ```
 
-SafeShell sets the `$?` operator to the process status, in the same manner as the backtick operator.
+SafeShell sets the `$?` operator to the process status, in the same manner as the backtick operator, except where this README says otherwise.
 
 If the call is interrupted, by a timeout or a signal, SafeShell sends the command TERM, then KILL if it is still running a second later, and reaps it, so `$?` describes the terminated command. The call returns once the command has been reaped, normally up to a second after the interruption. Only the command's own process is signalled, not any processes it started. The exceptions:
 
@@ -73,6 +73,8 @@ SafeShell.execute("echo", file)
 The first argument is always the program to run and is never passed to a shell, even when it is the only argument. Each remaining argument reaches the program as a single, literal argument. A command string such as `"echo #{file}"` is therefore looked up as a program named `echo #{file}` and fails with `Errno::ENOENT`; pass the program and its arguments separately instead.
 
 A program that cannot be found raises `Errno::ENOENT` from all three methods, since no command ran and there is no status to report: `execute?` does not return false and `execute!` does not raise `CommandFailedException`.
+
+If something else in the process reaps the command first, such as a `trap("CHLD")` handler that waits on children, or the kernel when `CHLD` is ignored, all three methods may raise `Errno::ECHILD` once the command has finished. The command ran, but the output it would have returned and its status are lost; a stream redirected to a file is still written. `$?` is not set: it is nil, unchanged from the previous command, or whatever the other waiter reaped.
 
 ## Compatibility
 
