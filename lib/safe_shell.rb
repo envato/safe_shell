@@ -11,7 +11,10 @@
 module SafeShell
   # Raised by {SafeShell.execute!} when the command exits with a non-zero
   # status or is terminated by a signal. The message it composes names the
-  # command and its arguments, but not the options passed with them.
+  # command and its arguments, but not the options passed with them, and
+  # then the exit status or the signal, as in
+  # `Shell command ["false"] failed with status 1`. It leaves out the pid,
+  # so a command that fails the same way gives the same message each time.
   class CommandFailedException < RuntimeError
     # @return [String, nil] the program that was run
     attr_reader :command
@@ -39,8 +42,30 @@ module SafeShell
       @args = args
       @status = status
       @output = output
-      message ||= "Shell command #{[command, *args].inspect} failed with status #{status}" if command
+      message ||= "Shell command #{[command, *args].inspect} failed#{failure_outcome}" if command
       super(message)
+    end
+
+    private
+
+    # The end of the message: " with status N", " with SIGNAME", or
+    # " with signal N" for a signal Ruby has no name for; nil if the status
+    # gives neither an exit status nor a signal.
+    def failure_outcome
+      if status&.exitstatus
+        " with status #{status.exitstatus}"
+      elsif status&.termsig
+        name = failure_signal_name(status.termsig)
+        name ? " with SIG#{name}" : " with signal #{status.termsig}"
+      end
+    end
+
+    # The signal's name, or nil if Ruby has none for the number.
+    def failure_signal_name(number)
+      Signal.signame(number)
+    rescue ArgumentError
+      # JRuby raises for a number it has no name for.
+      nil
     end
   end
 

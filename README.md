@@ -44,7 +44,7 @@ SafeShell.execute!("echo", "Hello, world!")
 begin
   SafeShell.execute!("git", "fetch", "origin")
 rescue SafeShell::CommandFailedException => e
-  warn "#{e.command} #{e.args.join(" ")} failed (#{e.status}): #{e.output}"
+  warn "#{e.message}: #{e.output}"
 end
 ```
 
