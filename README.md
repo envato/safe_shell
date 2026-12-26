@@ -103,7 +103,7 @@ A caller's `Thread.handle_interrupt(Object => :never)` around the call does not 
 
 ## Compatibility
 
-GitHub Actions runs the tests on every push, against Ruby 3.0 through 4.0, JRuby and TruffleRuby, on Linux. The gem requires Ruby 3.0 or newer. It is not tested on Windows or macOS.
+GitHub Actions runs the tests on every push, against Ruby 3.0 through 4.1, JRuby and TruffleRuby, on Linux. The gem requires Ruby 3.0 or newer. It is not tested on Windows or macOS.
 
 ## Test
 
